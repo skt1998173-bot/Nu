@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Online Key Store - Payment Verification System</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --clr-bg: #0a0a12;
+    --clr-card: #111120;
+    --clr-card2: #18181f;
+    --clr-border: #2a2a3d;
+    --clr-accent: #00e5ff;
+    --clr-accent2: #7c4dff;
+    --clr-accent3: #ff4081;
+    --clr-text: #e0e0ef;
+    --clr-text-dim: #6e6e85;
+    --clr-success: #00e676;
+    --clr-warn: #ffab40;
+    --clr-danger: #ff5252;
+    --font-head: 'Orbitron', sans-serif;
+    --font-body: 'Rajdhani', sans-serif;
+    --font-mono: 'Share Tech Mono', monospace;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--clr-bg);
+    color: var(--clr-text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .ambient {
+    position: fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 80%, rgba(124,77,255,.12) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 40% at 85% 20%, rgba(0,229,255,.08) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 60% at 50% 50%, rgba(255,64,129,.06) 0%, transparent 70%);
+  }
+  .grid-overlay {
+    position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.035;
+    background-image:
+      linear-gradient(var(--clr-accent) 1px, transparent 1px),
+      linear-gradient(90deg, var(--clr-accent) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+
+  .wrapper { position:relative; z-index:1; min-height:100vh; }
+
+  .header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 18px 28px;
+    background: rgba(17,17,32,.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--clr-border);
+    position: sticky; top:0; z-index:100;
+  }
+  .logo {
+    display:flex; align-items:center; gap:10px;
+    font-family: var(--font-head); font-size:18px; font-weight:700;
+    color: var(--clr-accent);
+    text-shadow: 0 0 18px rgba(0,229,255,.35);
+  }
+  .logo svg { width:28px; height:28px; }
+  .header-actions { display:flex; gap:12px; align-items:center; }
+
+  .btn {
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    padding: 10px 22px;
+    border:none; border-radius:6px; cursor:pointer;
+    font-family: var(--font-head); font-size:13px; font-weight:600;
+    letter-spacing:1px; text-transform:uppercase;
+    transition: all .25s ease;
+    position:relative; overflow:hidden;
+  }
+  .btn::before {
+    content:''; position:absolute; inset:0;
+    background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,.08) 50%, transparent 60%);
+    transform: translateX(-100%);
+    transition: transform .5s ease;
+  }
+  .btn:hover::before { transform: translateX(100%); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--clr-accent2), #5c2de8);
+    color:#fff;
+    box-shadow: 0 4px 20px rgba(124,77,255,.35);
+  }
+  .btn-primary:hover { box-shadow: 0 6px 30px rgba(124,77,255,.55); transform: translateY(-1px); }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--clr-border);
+    color: var(--clr-text);
+  }
+  .btn-ghost:hover { border-color: var(--clr-accent); color: var(--clr-accent); }
+
+  .btn-accent {
+    background: linear-gradient(135deg, var(--clr-accent), #00bcd4);
+    color: #0a0a12;
+    box-shadow: 0 4px 18px rgba(0,229,255,.3);
+  }
+  .btn-accent:hover { box-shadow: 0 6px 28px rgba(0,229,255,.5); transform: translateY(-1px); }
+
+  .btn-danger {
+    background: linear-gradient(135deg, #ff5252, #d32f2f);
+    color:#fff;
+  }
+
+  .btn-success {
+    background: linear-gradient(135deg, var(--clr-success), #00c853);
+    color:#fff;
+  }
+
+  .btn-sm { padding:6px 14px; font-size:11px; }
+  .btn-block { width:100%; padding:14px; font-size:15px; }
+
+  .page { display:none; animation: fadeIn .4s ease; }
+  .page.active { display:block; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  .hero {
+    text-align:center; padding: 70px 20px 50px;
+  }
+  .hero-badge {
+    display:inline-block; padding:6px 16px;
+    border:1px solid var(--clr-accent); border-radius:20px;
+    font-size:12px; color: var(--clr-accent); letter-spacing:2px;
+    text-transform:uppercase; margin-bottom:22px;
+    background: rgba(0,229,255,.07);
+  }
+  .hero h1 {
+    font-family: var(--font-head); font-size: clamp(28px,6vw,52px);
+    font-weight:900; line-height:1.1; margin-bottom:16px;
+    background: linear-gradient(135deg, var(--clr-accent), var(--clr-accent2), var(--clr-accent3));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero p { color: var(--clr-text-dim); font-size:17px; max-width:520px; margin:0 auto 32px; line-height:1.6; }
+
+  .card {
+    background: var(--clr-card);
+    border:1px solid var(--clr-border);
+    border-radius:12px;
+    padding:28px;
+    position:relative;
+    transition: border-color .3s, box-shadow .3s;
+  }
+  .card:hover { border-color: var(--clr-accent2); box-shadow: 0 0 24px rgba(124,77,255,.12); }
+  .card-header {
+    display:flex; align-items:center; gap:10px; margin-bottom:18px;
+  }
+  .card-header h3 { font-family: var(--font-head); font-size:15px; color:#fff; }
+  .card-icon {
+    width:36px; height:36px; border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:16px;
+  }
+  .icon-purple { background: rgba(124,77,255,.15); }
+  .icon-cyan { background: rgba(0,229,255,.15); }
+  .icon-pink { background: rgba(255,64,129,.15); }
+  .icon-green { background: rgba(0,230,118,.15); }
+
+  .form-group { margin-bottom:20px; }
+  .form-group label {
+    display:block; font-size:13px; color: var(--clr-text-dim);
+    margin-bottom:8px; letter-spacing:.5px; text-transform:uppercase;
+    font-family: var(--font-head); font-weight:600;
+  }
+  .form-group .label-icon { margin-right:6px; }
+
+  select, input, textarea {
+    width:100%;
+    background: var(--clr-card2);
+    border:1px solid var(--clr-border);
+    border-radius:8px;
+    padding: 13px 16px;
+    color: var(--clr-text);
+    font-family: var(--font-body); font-size:15px;
+    transition: border-color .25s, box-shadow .25s;
+    outline:none;
+    appearance:none; -webkit-appearance:none;
+  }
+  select:focus, input:focus, textarea:focus {
+    border-color: var(--clr-accent2);
+    box-shadow: 0 0 0 3px rgba(124,77,255,.18);
+  }
+  select { 
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%237c4dff' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); 
+    background-repeat:no-repeat; 
+    background-position: right 14px center; 
+    padding-right:40px; 
+  }
+  select option { background: var(--clr-card); color: var(--clr-text); }
+
+  .coupon-wrap {
+    display:flex; gap:10px; align-items:center;
+  }
+  .coupon-wrap input { flex:1; }
+
+  .price-display {
+    text-align:center; padding: 18px 0 10px;
+  }
+  .price-display .old-price { font-size:15px; color: var(--clr-text-dim); text-decoration:line-through; }
+  .price-display .new-price {
+    font-family: var(--font-head); font-size:36px; font-weight:900; color: var(--clr-accent);
+    text-shadow: 0 0 18px rgba(0,229,255,.3);
+  }
+  .price-display .price-label { font-size:13px; color: var(--clr-text-dim); margin-top:4px; }
+
+  .plan-row { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:14px; }
+  .plan-card {
+    border:2px solid var(--clr-border);
+    border-radius:10px; padding:18px 12px; text-align:center;
+    cursor:pointer; transition: all .25s;
+    background: var(--clr-card2);
+  }
+  .plan-card:hover { border-color: var(--clr-accent2); }
+  .plan-card.selected {
+    border-color: var(--clr-accent);
+    background: rgba(0,229,255,.06);
+    box-shadow: 0 0 16px rgba(0,229,255,.15);
+  }
+  .plan-card.out-of-stock {
+    opacity: 0.4;
+    cursor: not-allowed;
+    border-color: var(--clr-border) !important;
+    background: var(--clr-card2) !important;
+    box-shadow: none !important;
+  }
+  .plan-card .plan-name { font-family: var(--font-head); font-size:13px; color:#fff; margin-bottom:6px; }
+  .plan-card .plan-price { font-family: var(--font-head); font-size:22px; color: var(--clr-accent); font-weight:700; }
+  .plan-card .plan-dur { font-size:12px; color: var(--clr-text-dim); margin-top:4px; }
+  .plan-card .popular-tag {
+    display:inline-block; font-size:10px; background: var(--clr-accent3); color:#fff;
+    padding:2px 8px; border-radius:10px; margin-bottom:6px; letter-spacing:1px;
+  }
+  .plan-card .stock-tag {
+    display:inline-block; font-size:10px; background: rgba(255,82,82,.15); color: var(--clr-danger);
+    padding:2px 8px; border-radius:10px; margin-top:4px; letter-spacing:0.5px;
+  }
+  .plan-card .stock-tag.low { background: rgba(255,171,64,.15); color: var(--clr-warn); }
+
+  .modal-overlay {
+    display:none; position:fixed; inset:0; z-index:500;
+    background: rgba(0,0,0,.7); backdrop-filter: blur(4px);
+    align-items:center; justify-content:center;
+  }
+  .modal-overlay.open { display:flex; }
+  .modal {
+    background: var(--clr-card); border:1px solid var(--clr-border);
+    border-radius:16px; padding:36px; width:90%; max-width:500px;
+    text-align:center; position:relative;
+    animation: modalIn .3s cubic-bezier(.34,1.56,.64,1);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  @keyframes modalIn { from { transform:scale(.88); opacity:0; } to { transform:scale(1); opacity:1; } }
+  .modal-close {
+    position:absolute; top:14px; right:18px;
+    background:none; border:none; color: var(--clr-text-dim);
+    font-size:22px; cursor:pointer; transition:color .2s;
+    z-index: 10;
+  }
+  .modal-close:hover { color: var(--clr-accent3); }
+  .modal h3 { font-family: var(--font-head); font-size:18px; color:#fff; margin-bottom:8px; }
+  .modal p { color: var(--clr-text-dim); font-size:14px; margin-bottom:20px; }
+  
+  .upi-box {
+    background: var(--clr-card2); border:1px dashed var(--clr-accent);
+    border-radius:10px; padding:22px; margin-bottom:18px;
+  }
+  .upi-box .upi-id { font-family: var(--font-mono); font-size:16px; color: var(--clr-accent); margin-top:10px; margin-bottom:4px; }
+  .upi-box .upi-amt { font-family: var(--font-head); font-size:28px; color:#fff; margin-top:6px; }
+  .upi-note { font-size:12px; color: var(--clr-text-dim); margin-bottom:20px; }
+  .upi-note code { color: var(--clr-warn); background: rgba(255,171,64,.1); padding:2px 6px; border-radius:4px; }
+
+  .qr-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .qr-container img {
+    max-width: 180px;
+    width: 100%;
+    border-radius: 8px;
+    border: 2px solid var(--clr-border);
+  }
+  .qr-placeholder {
+    width: 160px; height: 160px;
+    border: 2px dashed var(--clr-border);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--clr-text-dim);
+    font-size: 13px;
+  }
+  .qr-placeholder .qr-icon { font-size: 36px; }
+
+  .upload-area {
+    border: 2px dashed var(--clr-border);
+    border-radius: 10px;
+    padding: 30px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .3s;
+    margin-bottom: 16px;
+  }
+  .upload-area:hover {
+    border-color: var(--clr-accent);
+    background: rgba(0,229,255,.03);
+  }
+  .upload-area.has-file {
+    border-color: var(--clr-success);
+    background: rgba(0,230,118,.05);
+  }
+  .upload-area input[type="file"] {
+    display: none;
+  }
+  .upload-icon {
+    font-size: 48px;
+    margin-bottom: 12px;
+  }
+  .upload-text {
+    color: var(--clr-text-dim);
+    font-size: 14px;
+  }
+  .upload-text strong {
+    color: var(--clr-accent);
+  }
+
+  .preview-img {
+    max-width: 100%;
+    border-radius: 8px;
+    margin: 16px 0;
+    border: 1px solid var(--clr-border);
+  }
+
+  .key-box {
+    background: linear-gradient(135deg, rgba(0,230,118,.08), rgba(0,229,255,.06));
+    border:1px solid rgba(0,230,118,.25);
+    border-radius:12px; padding:24px; margin:16px 0;
+  }
+  .key-box .key-label { font-size:12px; color: var(--clr-success); letter-spacing:2px; text-transform:uppercase; margin-bottom:8px; font-family: var(--font-head); }
+  .key-box .key-value {
+    font-family: var(--font-mono); font-size:17px; color:#fff;
+    word-break:break-all; letter-spacing:1px;
+    background: rgba(0,0,0,.3); padding:12px 14px; border-radius:8px;
+  }
+  .key-box .key-game { font-size:13px; color: var(--clr-text-dim); margin-top:10px; }
+  .pulse-dot {
+    display:inline-block; width:8px; height:8px; border-radius:50%;
+    background: var(--clr-success);
+    box-shadow: 0 0 8px var(--clr-success);
+    animation: pulse 1.4s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.4;} }
+
+  .container { max-width:500px; margin:0 auto; padding:0 20px 60px; }
+
+  .admin-nav {
+    display:flex; gap:8px; flex-wrap:wrap; padding:18px 20px 0;
+    max-width:1100px; margin:0 auto;
+  }
+  .admin-tab {
+    padding:9px 18px; background: var(--clr-card2);
+    border:1px solid var(--clr-border); border-radius:8px;
+    color: var(--clr-text-dim); font-family: var(--font-head); font-size:12px;
+    cursor:pointer; transition:all .25s; letter-spacing:.5px;
+  }
+  .admin-tab:hover { border-color: var(--clr-accent2); color: var(--clr-text); }
+  .admin-tab.active { border-color: var(--clr-accent); color: var(--clr-accent); background: rgba(0,229,255,.07); }
+
+  .admin-body { max-width:1100px; margin:0 auto; padding:24px 20px 60px; }
+
+  .table-wrap { overflow-x:auto; border-radius:10px; border:1px solid var(--clr-border); }
+  table { width:100%; border-collapse:collapse; }
+  th {
+    background: var(--clr-card2); padding:12px 16px; text-align:left;
+    font-family: var(--font-head); font-size:11px; color: var(--clr-text-dim);
+    letter-spacing:1px; text-transform:uppercase; border-bottom:1px solid var(--clr-border);
+    white-space:nowrap;
+  }
+  td { padding:12px 16px; border-bottom:1px solid rgba(42,42,61,.5); font-size:14px; white-space:nowrap; }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background: rgba(124,77,255,.04); }
+
+  .status-badge {
+    display:inline-flex; align-items:center; gap:5px;
+    padding:4px 10px; border-radius:14px; font-size:12px; font-family: var(--font-mono);
+  }
+  .status-success { background: rgba(0,230,118,.1); color: var(--clr-success); }
+  .status-pending { background: rgba(255,171,64,.1); color: var(--clr-warn); }
+  .status-rejected { background: rgba(255,82,82,.1); color: var(--clr-danger); }
+
+  .login-screen {
+    max-width:380px; margin:80px auto 0; padding:0 20px;
+  }
+  .login-screen .card { padding:36px 28px; }
+  .login-screen h2 { font-family: var(--font-head); font-size:20px; text-align:center; color:#fff; margin-bottom:6px; }
+  .login-screen p { text-align:center; color: var(--clr-text-dim); font-size:14px; margin-bottom:24px; }
+  .error-msg {
+    background: rgba(255,82,82,.1); border:1px solid rgba(255,82,82,.25);
+    color: var(--clr-danger); padding:8px 12px; border-radius:6px;
+    font-size:13px; display:none; margin-bottom:14px; text-align:center;
+  }
+  .error-msg.show { display:block; }
+
+  .divider { height:1px; background: var(--clr-border); margin:20px 0; }
+
+  .toast {
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(80px);
+    background: var(--clr-card); border:1px solid var(--clr-accent);
+    border-radius:10px; padding:12px 24px;
+    color: var(--clr-accent); font-family: var(--font-body); font-size:15px;
+    z-index:600; transition: transform .35s cubic-bezier(.34,1.56,.64,1);
+    display:flex; align-items:center; gap:10px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.4);
+  }
+  .toast.show { transform:translateX(-50%) translateY(0); }
+
+  .stats-row { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:14px; margin-bottom:24px; }
+  .stat-card {
+    background: var(--clr-card); border:1px solid var(--clr-border);
+    border-radius:10px; padding:18px;
+  }
+  .stat-card .stat-val { font-family: var(--font-head); font-size:26px; color: var(--clr-accent); font-weight:700; }
+  .stat-card .stat-label { font-size:12px; color: var(--clr-text-dim); margin-top:4px; }
+
+  .key-section { 
+    background: var(--clr-card2); 
+    border:1px solid var(--clr-border);
+    border-radius:10px; 
+    padding:20px; 
+    margin-bottom:16px;
+  }
+  .key-section h4 { 
+    font-family: var(--font-head); 
+    font-size:14px; 
+    color: var(--clr-accent); 
+    margin-bottom:12px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .key-section textarea {
+    font-family: var(--font-mono); 
+    font-size:13px; 
+    line-height:1.8;
+    min-height:120px; 
+    resize:vertical; 
+    letter-spacing:.5px;
+  }
+  .key-count { 
+    font-size:11px; 
+    color: var(--clr-text-dim); 
+    margin-top:6px;
+    font-family: var(--font-mono);
+  }
+
+  .pending-card {
+    background: var(--clr-card2);
+    border: 1px solid var(--clr-border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .pending-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .pending-card-header h4 {
+    font-family: var(--font-head);
+    font-size: 14px;
+    color: var(--clr-accent);
+  }
+  .pending-info {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .pending-info-item {
+    background: var(--clr-card);
+    padding: 10px;
+    border-radius: 6px;
+  }
+  .pending-info-label {
+    font-size: 11px;
+    color: var(--clr-text-dim);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .pending-info-value {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--clr-text);
+  }
+  .pending-actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  .screenshot-thumb {
+    max-width: 100%;
+    max-height: 200px;
+    border-radius: 8px;
+    border: 1px solid var(--clr-border);
+    cursor: pointer;
+    margin-bottom: 12px;
+  }
+  .screenshot-thumb:hover {
+    border-color: var(--clr-accent);
+  }
+
+  .filter-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  .filter-bar input {
+    flex: 1;
+    min-width: 180px;
+    padding: 10px 14px;
+    background: var(--clr-card2);
+    border: 1px solid var(--clr-border);
+    border-radius: 8px;
+    color: var(--clr-text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    outline: none;
+  }
+  .filter-bar input:focus { border-color: var(--clr-accent2); }
+  .filter-bar select {
+    padding: 10px 36px 10px 14px;
+    min-width: 140px;
+    background: var(--clr-card2);
+    border: 1px solid var(--clr-border);
+    border-radius: 8px;
+    color: var(--clr-text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    outline: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%237c4dff' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+  }
+  .filter-bar select option { background: var(--clr-card); }
+
+  .qr-upload-section {
+    background: var(--clr-card2);
+    border: 1px solid var(--clr-border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .qr-upload-section h4 {
+    font-family: var(--font-head);
+    font-size: 14px;
+    color: var(--clr-accent);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .qr-upload-row {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .qr-upload-drop {
+    flex: 1;
+    min-width: 200px;
+    border: 2px dashed var(--clr-border);
+    border-radius: 10px;
+    padding: 30px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .3s;
+  }
+  .qr-upload-drop:hover {
+    border-color: var(--clr-accent);
+    background: rgba(0,229,255,.03);
+  }
+  .qr-upload-drop.has-image {
+    border-color: var(--clr-success);
+    background: rgba(0,230,118,.05);
+  }
+  .qr-preview {
+    flex: 0 0 auto;
+  }
+  .qr-preview img {
+    max-width: 150px;
+    border-radius: 8px;
+    border: 1px solid var(--clr-border);
+  }
+
+  .telegram-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: rgba(0,229,255,.1);
+    border: 1px solid rgba(0,229,255,.3);
+    border-radius: 12px;
+    font-size: 11px;
+    color: var(--clr-accent);
+    font-family: var(--font-mono);
+  }
+  .telegram-status.connected::before {
+    content: '●';
+    color: var(--clr-success);
+    animation: pulse 1.4s infinite;
+  }
+  .telegram-status.error::before {
+    content: '●';
+    color: var(--clr-danger);
+  }
+</style>
+</head>
+<body>
+
+<div class="ambient"></div>
+<div class="grid-overlay"></div>
+
+<div class="wrapper">
+  <!-- Header -->
+  <header class="header">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+        <path d="M7 11V7a5 5 0 0110 0v4"/>
+      </svg>
+      KEYSTORE
+    </div>
+    <div class="header-actions">
+      <div id="telegramStatus" class="telegram-status" style="display:none;">
+        <span id="telegramStatusText">Bot Connected</span>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="showPage('home')" id="homeBtn" style="display:none;">🏠 Home</button>
+      <button class="btn btn-primary btn-sm" onclick="showPage('admin')" id="adminBtn" style="display:none;">⚙️ Admin</button>
+      <button class="btn btn-ghost btn-sm" onclick="logout()" id="logoutBtn" style="display:none;">🚪 Logout</button>
+    </div>
+  </header>
+
+  <!-- Home Page (Customer View) -->
+  <div class="page active" id="homePage">
+    <section class="hero">
+      <div class="hero-badge">✨ Secure & Instant Delivery</div>
+      <h1>Premium Game Keys</h1>
+      <p>Get your favorite game keys instantly. Secure payment verification with instant Telegram alerts.</p>
+    </section>
+
+    <div class="container">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon icon-purple">🎮</div>
+          <h3>Select Your Game</h3>
+        </div>
+        <div class="form-group">
+          <label><span class="label-icon">🎯</span> Choose Game</label>
+          <select id="gameSelect" onchange="loadPlans()">
+            <option value="">Select a game...</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card" id="planCard" style="display:none;">
+        <div class="card-header">
+          <div class="card-icon icon-cyan">⏱️</div>
+          <h3>Choose Duration</h3>
+        </div>
+        <div class="plan-row" id="planRow"></div>
+      </div>
+
+      <div class="card" id="emailCard" style="display:none;">
+        <div class="card-header">
+          <div class="card-icon icon-pink">📧</div>
+          <h3>Your Email</h3>
+        </div>
+        <div class="form-group">
+          <label><span class="label-icon">✉️</span> Email Address</label>
+          <input type="email" id="emailInput" placeholder="your.email@example.com" required/>
+        </div>
+        <div class="form-group">
+          <label><span class="label-icon">🎟️</span> Coupon Code (Optional)</label>
+          <div class="coupon-wrap">
+            <input type="text" id="couponInput" placeholder="Enter coupon code"/>
+            <button class="btn btn-ghost btn-sm" onclick="applyCoupon()">Apply</button>
+          </div>
+        </div>
+        <div class="price-display" id="priceDisplay"></div>
+        <button class="btn btn-accent btn-block" onclick="showPaymentModal()">
+          💳 Proceed to Payment
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Page -->
+  <div class="page" id="adminPage">
+    <div class="admin-nav">
+      <div class="admin-tab active" onclick="switchAdminTab('pending')">⏳ Pending</div>
+      <div class="admin-tab" onclick="switchAdminTab('approved')">✅ Approved</div>
+      <div class="admin-tab" onclick="switchAdminTab('rejected')">❌ Rejected</div>
+      <div class="admin-tab" onclick="switchAdminTab('keys')">🔑 Manage Keys</div>
+      <div class="admin-tab" onclick="switchAdminTab('config')">⚙️ Configuration</div>
+    </div>
+
+    <div class="admin-body">
+      <!-- Stats Dashboard -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-val" id="statPending">0</div>
+          <div class="stat-label">Pending Orders</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statApproved">0</div>
+          <div class="stat-label">Approved Today</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statTotal">0</div>
+          <div class="stat-label">Total Orders</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statRevenue">₹0</div>
+          <div class="stat-label">Total Revenue</div>
+        </div>
+      </div>
+
+      <!-- Pending Tab -->
+      <div class="admin-section" id="adminPending">
+        <div id="pendingOrdersList"></div>
+      </div>
+
+      <!-- Approved Tab -->
+      <div class="admin-section" id="adminApproved" style="display:none;">
+        <div class="filter-bar">
+          <input type="text" id="approvedSearch" placeholder="Search by email, order ID..." oninput="filterApproved()"/>
+          <select id="approvedGameFilter" onchange="filterApproved()">
+            <option value="">All Games</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table id="approvedTable">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Email</th>
+                <th>Game</th>
+                <th>Plan</th>
+                <th>Amount</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody id="approvedTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Rejected Tab -->
+      <div class="admin-section" id="adminRejected" style="display:none;">
+        <div class="filter-bar">
+          <input type="text" id="rejectedSearch" placeholder="Search by email, order ID..." oninput="filterRejected()"/>
+        </div>
+        <div class="table-wrap">
+          <table id="rejectedTable">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Email</th>
+                <th>Game</th>
+                <th>Plan</th>
+                <th>Amount</th>
+                <th>Date</th>
+                <th>Reason</th>
+              </tr>
+            </thead>
+            <tbody id="rejectedTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Keys Management Tab -->
+      <div class="admin-section" id="adminKeys" style="display:none;">
+        <div id="keysManagement"></div>
+      </div>
+
+      <!-- Configuration Tab -->
+      <div class="admin-section" id="adminConfig" style="display:none;">
+        <!-- QR Code Upload Section -->
+        <div class="qr-upload-section">
+          <h4>📱 UPI QR Code</h4>
+          <div class="qr-upload-row">
+            <div class="qr-upload-drop" id="qrDropZone" onclick="document.getElementById('qrFileInput').click()">
+              <input type="file" id="qrFileInput" accept="image/*" onchange="uploadQRCode(event)" style="display:none;"/>
+              <div class="upload-icon">📷</div>
+              <div class="upload-text">
+                <strong>Click to upload</strong> QR code<br/>
+                <small>PNG, JPG (max 2MB)</small>
+              </div>
+            </div>
+            <div class="qr-preview" id="qrPreview"></div>
+          </div>
+        </div>
+
+        <!-- UPI ID Configuration -->
+        <div class="key-section">
+          <h4>💳 UPI ID</h4>
+          <input type="text" id="configUpiId" placeholder="your-upi@bank" value="2040449143@ptsbi"/>
+          <button class="btn btn-success btn-sm" style="margin-top:10px;" onclick="saveConfig('upiId')">Save UPI ID</button>
+        </div>
+
+        <!-- Telegram Configuration -->
+        <div class="key-section">
+          <h4>🤖 Telegram Bot Configuration</h4>
+          <div class="form-group">
+            <label>Bot Token</label>
+            <input type="text" id="configTelegramToken" placeholder="7652204548:AAEDLCfqRfyeiL3sO7vJTENSDnp8f8XRvS0" value="7652204548:AAEDLCfqRfyeiL3sO7vJTENSDnp8f8XRvS0"/>
+          </div>
+          <div class="form-group">
+            <label>Chat ID</label>
+            <input type="text" id="configTelegramChatId" placeholder="2040449143" value="2040449143"/>
+          </div>
+          <button class="btn btn-success btn-sm" onclick="saveTelegramConfig()">Save & Test Connection</button>
+        </div>
+
+        <!-- Admin UID Display -->
+        <div class="key-section">
+          <h4>🔐 Admin User ID</h4>
+          <div style="background: var(--clr-card); padding: 12px; border-radius: 8px; font-family: var(--font-mono); color: var(--clr-accent); font-size: 14px;">
+            AlvRpYA3Lnao7U7UPIaBE8jZCiw2
+          </div>
+          <p style="font-size: 12px; color: var(--clr-text-dim); margin-top: 8px;">
+            ℹ️ This is your admin authentication ID. Keep it secure.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login Screen -->
+  <div class="page" id="loginPage" style="display:none;">
+    <div class="login-screen">
+      <div class="card">
+        <h2>🔐 Admin Login</h2>
+        <p>Enter your credentials to access admin panel</p>
+        <div class="error-msg" id="loginError"></div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="loginEmail" placeholder="admin@keystore.com"/>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" placeholder="••••••••"/>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="handleLogin()">Login</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Payment Modal -->
+<div class="modal-overlay" id="paymentModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closePaymentModal()">✕</button>
+    <h3>💳 Complete Payment</h3>
+    <p>Scan QR or pay via UPI, then upload screenshot</p>
+    
+    <div class="qr-container" id="qrCodeContainer">
+      <div class="qr-placeholder">
+        <div class="qr-icon">📱</div>
+        <div>QR Code will appear here</div>
+      </div>
+    </div>
+
+    <div class="upi-box">
+      <div style="font-size:13px; color:var(--clr-text-dim);">Pay to UPI ID:</div>
+      <div class="upi-id" id="modalUpiId">2040449143@ptsbi</div>
+      <div class="upi-amt" id="modalAmount">₹0</div>
+    </div>
+
+    <div class="upi-note">
+      ⚠️ Important: Payment must match the exact amount shown above
+    </div>
+
+    <div class="upload-area" id="uploadArea" onclick="document.getElementById('screenshotInput').click()">
+      <input type="file" id="screenshotInput" accept="image/*" onchange="handleScreenshot(event)"/>
+      <div class="upload-icon">📸</div>
+      <div class="upload-text">
+        <strong>Click to upload</strong> payment screenshot<br/>
+        <small>PNG, JPG, JPEG (max 5MB)</small>
+      </div>
+    </div>
+    <img id="screenshotPreview" class="preview-img" style="display:none;"/>
+
+    <button class="btn btn-success btn-block" onclick="submitOrder()" id="submitOrderBtn" disabled>
+      ✅ Submit Order
+    </button>
+  </div>
+</div>
+
+<!-- Success Modal -->
+<div class="modal-overlay" id="successModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeSuccessModal()">✕</button>
+    <h3>🎉 Order Submitted!</h3>
+    <p>Your order is being verified. You'll receive your key via email shortly.</p>
+    
+    <div class="key-box" id="successKeyBox" style="display:none;">
+      <div class="key-label">
+        <span class="pulse-dot"></span> Your Game Key
+      </div>
+      <div class="key-value" id="deliveredKey"></div>
+      <div class="key-game" id="deliveredGame"></div>
+    </div>
+
+    <div style="text-align:center; padding:20px 0;">
+      <div style="font-size:64px; margin-bottom:16px;">⏰</div>
+      <div style="color:var(--clr-text-dim); font-size:14px;">
+        Verification usually takes 5-10 minutes
+      </div>
+    </div>
+
+    <button class="btn btn-accent btn-block" onclick="closeSuccessModal()">
+      Got it!
+    </button>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div class="toast" id="toast">
+  <span id="toastMessage"></span>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+import { getDatabase, ref, onValue, set, push, update, remove, get } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js';
+
+// Firebase Configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyA4oofJawP7-Kvb5zG-O_ESm7WEImElv9g",
+  authDomain: "online-key-store.firebaseapp.com",
+  databaseURL: "https://online-key-store-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "online-key-store",
+  storageBucket: "online-key-store.firebasestorage.app",
+  messagingSenderId: "381992247755",
+  appId: "1:381992247755:web:6c36a65965eeb0a1f7564e",
+  measurementId: "G-Z8ELHHQBFE"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const auth = getAuth(app);
+const storage = getStorage(app);
+
+// Admin UID
+const ADMIN_UID = 'AlvRpYA3Lnao7U7UPIaBE8jZCiw2';
+
+// Telegram Configuration
+let TELEGRAM_BOT_TOKEN = '7652204548:AAEDLCfqRfyeiL3sO7vJTENSDnp8f8XRvS0';
+let TELEGRAM_CHAT_ID = '2040449143';
+
+// Global State
+window.currentUser = null;
+window.selectedGame = null;
+window.selectedPlan = null;
+window.uploadedScreenshot = null;
+window.currentOrderId = null;
+
+// Telegram Functions
+async function sendTelegramNotification(message) {
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: TELEGRAM_CHAT_ID,
+        text: message,
+        parse_mode: 'HTML'
+      })
+    });
+    
+    const data = await response.json();
+    if (data.ok) {
+      updateTelegramStatus(true);
+      return true;
+    } else {
+      console.error('Telegram API error:', data);
+      updateTelegramStatus(false);
+      return false;
+    }
+  } catch (error) {
+    console.error('Telegram notification error:', error);
+    updateTelegramStatus(false);
+    return false;
+  }
+}
+
+async function sendTelegramPhoto(photoUrl, caption) {
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendPhoto`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: TELEGRAM_CHAT_ID,
+        photo: photoUrl,
+        caption: caption,
+        parse_mode: 'HTML'
+      })
+    });
+    
+    const data = await response.json();
+    return data.ok;
+  } catch (error) {
+    console.error('Telegram photo error:', error);
+    return false;
+  }
+}
+
+function updateTelegramStatus(connected) {
+  const statusEl = document.getElementById('telegramStatus');
+  const statusText = document.getElementById('telegramStatusText');
+  
+  if (statusEl) {
+    statusEl.style.display = 'inline-flex';
+    if (connected) {
+      statusEl.className = 'telegram-status connected';
+      statusText.textContent = 'Bot Connected';
+    } else {
+      statusEl.className = 'telegram-status error';
+      statusText.textContent = 'Bot Error';
+    }
+  }
+}
+
+// Test Telegram connection on load
+async function testTelegramConnection() {
+  const success = await sendTelegramNotification('🤖 <b>Telegram Bot Connected!</b>\n\nOnline Key Store system is ready.');
+  return success;
+}
+
+// Load Telegram config from Firebase
+async function loadTelegramConfig() {
+  try {
+    const configSnapshot = await get(ref(db, 'config/telegram'));
+    if (configSnapshot.exists()) {
+      const config = configSnapshot.val();
+      if (config.botToken) TELEGRAM_BOT_TOKEN = config.botToken;
+      if (config.chatId) TELEGRAM_CHAT_ID = config.chatId;
+      
+      // Update UI
+      document.getElementById('configTelegramToken').value = TELEGRAM_BOT_TOKEN;
+      document.getElementById('configTelegramChatId').value = TELEGRAM_CHAT_ID;
+    }
+  } catch (error) {
+    console.error('Error loading Telegram config:', error);
+  }
+}
+
+// Save Telegram configuration
+window.saveTelegramConfig = async function() {
+  const token = document.getElementById('configTelegramToken').value.trim();
+  const chatId = document.getElementById('configTelegramChatId').value.trim();
+  
+  if (!token || !chatId) {
+    showToast('❌ Please enter both Bot Token and Chat ID');
+    return;
+  }
+  
+  try {
+    // Update global variables
+    TELEGRAM_BOT_TOKEN = token;
+    TELEGRAM_CHAT_ID = chatId;
+    
+    // Save to Firebase
+    await set(ref(db, 'config/telegram'), {
+      botToken: token,
+      chatId: chatId,
+      updatedAt: new Date().toISOString()
+    });
+    
+    // Test connection
+    const success = await sendTelegramNotification(
+      '✅ <b>Configuration Updated!</b>\n\n' +
+      'Telegram bot is now connected and ready to send notifications.'
+    );
+    
+    if (success) {
+      showToast('✅ Telegram configuration saved and tested successfully!');
+    } else {
+      showToast('⚠️ Configuration saved but connection test failed. Please check your credentials.');
+    }
+  } catch (error) {
+    console.error('Error saving Telegram config:', error);
+    showToast('❌ Failed to save configuration');
+  }
+};
+
+// Auth State Observer
+onAuthStateChanged(auth, async (user) => {
+  window.currentUser = user;
+  
+  if (user && user.uid === ADMIN_UID) {
+    // Admin logged in
+    document.getElementById('adminBtn').style.display = 'inline-flex';
+    document.getElementById('logoutBtn').style.display = 'inline-flex';
+    document.getElementById('homeBtn').style.display = 'inline-flex';
+    document.getElementById('loginPage').style.display = 'none';
+    
+    // Load Telegram config
+    await loadTelegramConfig();
+    
+    // Test Telegram connection
+    await testTelegramConnection();
+    
+    loadAdminData();
+  } else if (user) {
+    // Regular user logged in (shouldn't happen in this system)
+    await signOut(auth);
+  } else {
+    // No user logged in
+    document.getElementById('adminBtn').style.display = 'none';
+    document.getElementById('logoutBtn').style.display = 'none';
+    document.getElementById('homeBtn').style.display = 'none';
+    document.getElementById('telegramStatus').style.display = 'none';
+  }
+});
+
+// Login Function
+window.handleLogin = async function() {
+  const email = document.getElementById('loginEmail').value;
+  const password = document.getElementById('loginPassword').value;
+  const errorMsg = document.getElementById('loginError');
+  
+  try {
+    const userCredential = await signInWithEmailAndPassword(auth, email, password);
+    
+    if (userCredential.user.uid !== ADMIN_UID) {
+      await signOut(auth);
+      errorMsg.textContent = 'Unauthorized access';
+      errorMsg.classList.add('show');
+    } else {
+      showPage('admin');
+    }
+  } catch (error) {
+    errorMsg.textContent = 'Invalid credentials';
+    errorMsg.classList.add('show');
+  }
+};
+
+// Logout Function
+window.logout = async function() {
+  await signOut(auth);
+  showPage('home');
+  showToast('👋 Logged out successfully');
+};
+
+// Page Navigation
+window.showPage = function(pageName) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  
+  if (pageName === 'home') {
+    document.getElementById('homePage').classList.add('active');
+  } else if (pageName === 'admin') {
+    if (window.currentUser && window.currentUser.uid === ADMIN_UID) {
+      document.getElementById('adminPage').classList.add('active');
+      loadAdminData();
+    } else {
+      document.getElementById('loginPage').style.display = 'block';
+      document.getElementById('homePage').classList.remove('active');
+    }
+  }
+};
+
+// Load Games
+async function loadGames() {
+  const gamesSnapshot = await get(ref(db, 'games'));
+  const select = document.getElementById('gameSelect');
+  select.innerHTML = '<option value="">Select a game...</option>';
+  
+  if (gamesSnapshot.exists()) {
+    const games = gamesSnapshot.val();
+    Object.entries(games).forEach(([id, game]) => {
+      const option = document.createElement('option');
+      option.value = id;
+      option.textContent = game.name;
+      select.appendChild(option);
+    });
+  }
+}
+
+// Load Plans
+window.loadPlans = async function() {
+  const gameId = document.getElementById('gameSelect').value;
+  if (!gameId) {
+    document.getElementById('planCard').style.display = 'none';
+    document.getElementById('emailCard').style.display = 'none';
+    return;
+  }
+  
+  window.selectedGame = gameId;
+  const plansSnapshot = await get(ref(db, `games/${gameId}/plans`));
+  const planRow = document.getElementById('planRow');
+  planRow.innerHTML = '';
+  
+  if (plansSnapshot.exists()) {
+    const plans = plansSnapshot.val();
+    Object.entries(plans).forEach(([planId, plan]) => {
+      const keyCount = plan.keys ? plan.keys.split('\n').filter(k => k.trim()).length : 0;
+      const isOutOfStock = keyCount === 0;
+      
+      const card = document.createElement('div');
+      card.className = `plan-card ${isOutOfStock ? 'out-of-stock' : ''}`;
+      if (!isOutOfStock) {
+        card.onclick = () => selectPlan(gameId, planId, plan);
+      }
+      
+      let stockHtml = '';
+      if (isOutOfStock) {
+        stockHtml = '<div class="stock-tag">OUT OF STOCK</div>';
+      } else if (keyCount <= 3) {
+        stockHtml = `<div class="stock-tag low">Only ${keyCount} left</div>`;
+      }
+      
+      card.innerHTML = `
+        ${plan.popular ? '<div class="popular-tag">POPULAR</div>' : ''}
+        <div class="plan-name">${plan.name}</div>
+        <div class="plan-price">₹${plan.price}</div>
+        <div class="plan-dur">${plan.duration}</div>
+        ${stockHtml}
+      `;
+      planRow.appendChild(card);
+    });
+    
+    document.getElementById('planCard').style.display = 'block';
+  }
+};
+
+// Select Plan
+window.selectPlan = function(gameId, planId, plan) {
+  window.selectedPlan = { id: planId, ...plan };
+  
+  document.querySelectorAll('.plan-card').forEach(c => c.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+  
+  document.getElementById('emailCard').style.display = 'block';
+  updatePriceDisplay();
+};
+
+// Update Price Display
+function updatePriceDisplay() {
+  if (!window.selectedPlan) return;
+  
+  const priceDisplay = document.getElementById('priceDisplay');
+  const finalPrice = window.selectedPlan.discountedPrice || window.selectedPlan.price;
+  
+  let html = '';
+  if (window.selectedPlan.discountedPrice) {
+    html += `<div class="old-price">₹${window.selectedPlan.price}</div>`;
+  }
+  html += `<div class="new-price">₹${finalPrice}</div>`;
+  html += `<div class="price-label">Final Amount</div>`;
+  
+  priceDisplay.innerHTML = html;
+}
+
+// Apply Coupon
+window.applyCoupon = async function() {
+  const code = document.getElementById('couponInput').value.trim().toUpperCase();
+  if (!code) return;
+  
+  const couponSnapshot = await get(ref(db, `coupons/${code}`));
+  if (couponSnapshot.exists() && window.selectedPlan) {
+    const coupon = couponSnapshot.val();
+    const discount = (window.selectedPlan.price * coupon.discount) / 100;
+    window.selectedPlan.discountedPrice = window.selectedPlan.price - discount;
+    window.selectedPlan.couponCode = code;
+    
+    updatePriceDisplay();
+    showToast(`🎉 Coupon applied! ${coupon.discount}% off`);
+  } else {
+    showToast('❌ Invalid coupon code');
+  }
+};
+
+// Show Payment Modal
+window.showPaymentModal = async function() {
+  const email = document.getElementById('emailInput').value.trim();
+  if (!email || !window.selectedPlan) {
+    showToast('❌ Please enter your email');
+    return;
+  }
+  
+  // Email validation
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email)) {
+    showToast('❌ Please enter a valid email');
+    return;
+  }
+  
+  window.currentOrderEmail = email;
+  
+  // Load UPI ID
+  const upiSnapshot = await get(ref(db, 'config/upiId'));
+  const upiId = upiSnapshot.exists() ? upiSnapshot.val() : '2040449143@ptsbi';
+  
+  // Load QR Code
+  const qrSnapshot = await get(ref(db, 'config/qrCode'));
+  const qrContainer = document.getElementById('qrCodeContainer');
+  
+  if (qrSnapshot.exists()) {
+    qrContainer.innerHTML = `<img src="${qrSnapshot.val()}" alt="UPI QR Code"/>`;
+  } else {
+    qrContainer.innerHTML = `
+      <div class="qr-placeholder">
+        <div class="qr-icon">📱</div>
+        <div>QR Code not configured</div>
+      </div>
+    `;
+  }
+  
+  document.getElementById('modalUpiId').textContent = upiId;
+  const finalPrice = window.selectedPlan.discountedPrice || window.selectedPlan.price;
+  document.getElementById('modalAmount').textContent = `₹${finalPrice}`;
+  
+  document.getElementById('paymentModal').classList.add('open');
+};
+
+window.closePaymentModal = function() {
+  document.getElementById('paymentModal').classList.remove('open');
+  document.getElementById('uploadArea').classList.remove('has-file');
+  document.getElementById('screenshotPreview').style.display = 'none';
+  document.getElementById('submitOrderBtn').disabled = true;
+  window.uploadedScreenshot = null;
+};
+
+// Handle Screenshot Upload
+window.handleScreenshot = function(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  
+  if (file.size > 5 * 1024 * 1024) {
+    showToast('❌ File size must be less than 5MB');
+    return;
+  }
+  
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    window.uploadedScreenshot = file;
+    document.getElementById('screenshotPreview').src = e.target.result;
+    document.getElementById('screenshotPreview').style.display = 'block';
+    document.getElementById('uploadArea').classList.add('has-file');
+    document.getElementById('submitOrderBtn').disabled = false;
+  };
+  reader.readAsDataURL(file);
+};
+
+// Submit Order
+window.submitOrder = async function() {
+  if (!window.uploadedScreenshot || !window.currentOrderEmail || !window.selectedPlan) {
+    showToast('❌ Please complete all fields');
+    return;
+  }
+  
+  try {
+    document.getElementById('submitOrderBtn').disabled = true;
+    document.getElementById('submitOrderBtn').textContent = 'Uploading...';
+    
+    // Upload screenshot to Firebase Storage
+    const timestamp = Date.now();
+    const screenshotPath = `screenshots/${timestamp}_${window.uploadedScreenshot.name}`;
+    const screenshotStorageRef = storageRef(storage, screenshotPath);
+    await uploadBytes(screenshotStorageRef, window.uploadedScreenshot);
+    const screenshotUrl = await getDownloadURL(screenshotStorageRef);
+    
+    // Create order
+    const orderData = {
+      email: window.currentOrderEmail,
+      gameId: window.selectedGame,
+      planId: window.selectedPlan.id,
+      planName: window.selectedPlan.name,
+      amount: window.selectedPlan.discountedPrice || window.selectedPlan.price,
+      originalAmount: window.selectedPlan.price,
+      couponCode: window.selectedPlan.couponCode || null,
+      screenshot: screenshotUrl,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+      timestamp: timestamp
+    };
+    
+    const orderRef = push(ref(db, 'orders'));
+    window.currentOrderId = orderRef.key;
+    await set(orderRef, orderData);
+    
+    // Send Telegram notification
+    const gameSnapshot = await get(ref(db, `games/${window.selectedGame}`));
+    const gameName = gameSnapshot.exists() ? gameSnapshot.val().name : 'Unknown Game';
+    
+    const telegramMessage = `
+🔔 <b>NEW ORDER RECEIVED!</b>
+
+📧 Email: ${window.currentOrderEmail}
+🎮 Game: ${gameName}
+⏱️ Plan: ${window.selectedPlan.name}
+💰 Amount: ₹${orderData.amount}
+🆔 Order ID: ${window.currentOrderId}
+
+⏳ Status: Pending Verification
+`;
+    
+    await sendTelegramNotification(telegramMessage);
+    await sendTelegramPhoto(screenshotUrl, `Payment Screenshot - Order #${window.currentOrderId}`);
+    
+    closePaymentModal();
+    document.getElementById('successModal').classList.add('open');
+    
+    // Reset form
+    document.getElementById('emailInput').value = '';
+    document.getElementById('couponInput').value = '';
+    document.getElementById('gameSelect').value = '';
+    document.getElementById('planCard').style.display = 'none';
+    document.getElementById('emailCard').style.display = 'none';
+    window.selectedGame = null;
+    window.selectedPlan = null;
+    
+  } catch (error) {
+    console.error('Error submitting order:', error);
+    showToast('❌ Failed to submit order. Please try again.');
+    document.getElementById('submitOrderBtn').disabled = false;
+    document.getElementById('submitOrderBtn').textContent = '✅ Submit Order';
+  }
+};
+
+window.closeSuccessModal = function() {
+  document.getElementById('successModal').classList.remove('open');
+};
+
+// Admin Functions
+let allOrders = [];
+
+async function loadAdminData() {
+  // Load all orders
+  const ordersSnapshot = await get(ref(db, 'orders'));
+  allOrders = [];
+  
+  if (ordersSnapshot.exists()) {
+    const orders = ordersSnapshot.val();
+    allOrders = Object.entries(orders).map(([id, order]) => ({
+      id,
+      ...order
+    }));
+  }
+  
+  updateStats();
+  loadPendingOrders();
+  loadApprovedOrders();
+  loadRejectedOrders();
+  loadKeysManagement();
+  loadConfiguration();
+}
+
+function updateStats() {
+  const pending = allOrders.filter(o => o.status === 'pending').length;
+  const approvedToday = allOrders.filter(o => {
+    if (o.status !== 'approved') return false;
+    const today = new Date().toDateString();
+    const orderDate = new Date(o.approvedAt || o.createdAt).toDateString();
+    return today === orderDate;
+  }).length;
+  const total = allOrders.length;
+  const revenue = allOrders
+    .filter(o => o.status === 'approved')
+    .reduce((sum, o) => sum + (o.amount || 0), 0);
+  
+  document.getElementById('statPending').textContent = pending;
+  document.getElementById('statApproved').textContent = approvedToday;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statRevenue').textContent = `₹${revenue}`;
+}
+
+async function loadPendingOrders() {
+  const pending = allOrders.filter(o => o.status === 'pending');
+  const container = document.getElementById('pendingOrdersList');
+  
+  if (pending.length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:40px; color:var(--clr-text-dim);">No pending orders</div>';
+    return;
+  }
+  
+  let html = '';
+  for (const order of pending) {
+    const gameSnapshot = await get(ref(db, `games/${order.gameId}`));
+    const gameName = gameSnapshot.exists() ? gameSnapshot.val().name : 'Unknown';
+    
+    html += `
+      <div class="pending-card">
+        <div class="pending-card-header">
+          <h4>Order #${order.id.slice(-6)}</h4>
+          <span class="status-badge status-pending">⏳ Pending</span>
+        </div>
+        <div class="pending-info">
+          <div class="pending-info-item">
+            <div class="pending-info-label">Email</div>
+            <div class="pending-info-value">${order.email}</div>
+          </div>
+          <div class="pending-info-item">
+            <div class="pending-info-label">Game</div>
+            <div class="pending-info-value">${gameName}</div>
+          </div>
+          <div class="pending-info-item">
+            <div class="pending-info-label">Plan</div>
+            <div class="pending-info-value">${order.planName}</div>
+          </div>
+          <div class="pending-info-item">
+            <div class="pending-info-label">Amount</div>
+            <div class="pending-info-value">₹${order.amount}</div>
+          </div>
+        </div>
+        <img src="${order.screenshot}" class="screenshot-thumb" onclick="window.open('${order.screenshot}', '_blank')"/>
+        <div class="pending-actions">
+          <button class="btn btn-success" onclick="approveOrder('${order.id}', '${order.gameId}', '${order.planId}', '${order.email}', '${gameName}', '${order.planName}')">✅ Approve</button>
+          <button class="btn btn-danger" onclick="rejectOrder('${order.id}', '${order.email}', '${gameName}')">❌ Reject</button>
+        </div>
+      </div>
+    `;
+  }
+  
+  container.innerHTML = html;
+}
+
+window.approveOrder = async function(orderId, gameId, planId, email, gameName, planName) {
+  try {
+    // Get a key from the pool
+    const planSnapshot = await get(ref(db, `games/${gameId}/plans/${planId}`));
+    if (!planSnapshot.exists()) {
+      showToast('❌ Plan not found');
+      return;
+    }
+    
+    const plan = planSnapshot.val();
+    const keys = plan.keys ? plan.keys.split('\n').filter(k => k.trim()) : [];
+    
+    if (keys.length === 0) {
+      showToast('❌ No keys available for this plan');
+      return;
+    }
+    
+    // Take the first key
+    const assignedKey = keys[0];
+    const remainingKeys = keys.slice(1).join('\n');
+    
+    // Update plan with remaining keys
+    await update(ref(db, `games/${gameId}/plans/${planId}`), {
+      keys: remainingKeys
+    });
+    
+    // Update order
+    await update(ref(db, `orders/${orderId}`), {
+      status: 'approved',
+      approvedAt: new Date().toISOString(),
+      assignedKey: assignedKey
+    });
+    
+    // Send Telegram notification
+    const telegramMessage = `
+✅ <b>ORDER APPROVED!</b>
+
+📧 Email: ${email}
+🎮 Game: ${gameName}
+⏱️ Plan: ${planName}
+🔑 Key Delivered: ${assignedKey.substring(0, 8)}...
+🆔 Order ID: ${orderId}
+
+Keys Remaining: ${remainingKeys.split('\n').filter(k => k.trim()).length}
+`;
+    
+    await sendTelegramNotification(telegramMessage);
+    
+    showToast('✅ Order approved and key sent!');
+    loadAdminData();
+    
+  } catch (error) {
+    console.error('Error approving order:', error);
+    showToast('❌ Failed to approve order');
+  }
+};
+
+window.rejectOrder = async function(orderId, email, gameName) {
+  const reason = prompt('Rejection reason:');
+  if (!reason) return;
+  
+  try {
+    await update(ref(db, `orders/${orderId}`), {
+      status: 'rejected',
+      rejectedAt: new Date().toISOString(),
+      rejectionReason: reason
+    });
+    
+    // Send Telegram notification
+    const telegramMessage = `
+❌ <b>ORDER REJECTED</b>
+
+📧 Email: ${email}
+🎮 Game: ${gameName}
+🆔 Order ID: ${orderId}
+📝 Reason: ${reason}
+`;
+    
+    await sendTelegramNotification(telegramMessage);
+    
+    showToast('❌ Order rejected');
+    loadAdminData();
+    
+  } catch (error) {
+    console.error('Error rejecting order:', error);
+    showToast('❌ Failed to reject order');
+  }
+};
+
+async function loadApprovedOrders() {
+  const approved = allOrders.filter(o => o.status === 'approved');
+  const tbody = document.getElementById('approvedTableBody');
+  
+  if (approved.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:40px; color:var(--clr-text-dim);">No approved orders</td></tr>';
+    return;
+  }
+  
+  let html = '';
+  for (const order of approved) {
+    const gameSnapshot = await get(ref(db, `games/${order.gameId}`));
+    const gameName = gameSnapshot.exists() ? gameSnapshot.val().name : 'Unknown';
+    const date = new Date(order.approvedAt || order.createdAt).toLocaleDateString();
+    
+    html += `
+      <tr>
+        <td>#${order.id.slice(-6)}</td>
+        <td>${order.email}</td>
+        <td>${gameName}</td>
+        <td>${order.planName}</td>
+        <td>₹${order.amount}</td>
+        <td>${date}</td>
+      </tr>
+    `;
+  }
+  
+  tbody.innerHTML = html;
+}
+
+async function loadRejectedOrders() {
+  const rejected = allOrders.filter(o => o.status === 'rejected');
+  const tbody = document.getElementById('rejectedTableBody');
+  
+  if (rejected.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:40px; color:var(--clr-text-dim);">No rejected orders</td></tr>';
+    return;
+  }
+  
+  let html = '';
+  for (const order of rejected) {
+    const gameSnapshot = await get(ref(db, `games/${order.gameId}`));
+    const gameName = gameSnapshot.exists() ? gameSnapshot.val().name : 'Unknown';
+    const date = new Date(order.rejectedAt || order.createdAt).toLocaleDateString();
+    
+    html += `
+      <tr>
+        <td>#${order.id.slice(-6)}</td>
+        <td>${order.email}</td>
+        <td>${gameName}</td>
+        <td>${order.planName}</td>
+        <td>₹${order.amount}</td>
+        <td>${date}</td>
+        <td>${order.rejectionReason || 'N/A'}</td>
+      </tr>
+    `;
+  }
+  
+  tbody.innerHTML = html;
+}
+
+async function loadKeysManagement() {
+  const gamesSnapshot = await get(ref(db, 'games'));
+  const container = document.getElementById('keysManagement');
+  
+  if (!gamesSnapshot.exists()) {
+    container.innerHTML = '<div style="text-align:center; padding:40px; color:var(--clr-text-dim);">No games configured</div>';
+    return;
+  }
+  
+  const games = gamesSnapshot.val();
+  let html = '';
+  
+  for (const [gameId, game] of Object.entries(games)) {
+    html += `<div class="card"><h3 style="font-family:var(--font-head); margin-bottom:16px;">${game.name}</h3>`;
+    
+    if (game.plans) {
+      for (const [planId, plan] of Object.entries(game.plans)) {
+        const keyCount = plan.keys ? plan.keys.split('\n').filter(k => k.trim()).length : 0;
+        
+        html += `
+          <div class="key-section">
+            <h4>
+              ${plan.name} (${plan.duration})
+              <span style="color:var(--clr-text-dim); font-size:12px;">• ₹${plan.price}</span>
+            </h4>
+            <textarea id="keys_${gameId}_${planId}" placeholder="Enter keys (one per line)">${plan.keys || ''}</textarea>
+            <div class="key-count">📦 ${keyCount} keys available</div>
+            <button class="btn btn-success btn-sm" style="margin-top:8px;" onclick="saveKeys('${gameId}', '${planId}')">💾 Save Keys</button>
+          </div>
+        `;
+      }
+    }
+    
+    html += '</div>';
+  }
+  
+  container.innerHTML = html;
+}
+
+window.saveKeys = async function(gameId, planId) {
+  const textarea = document.getElementById(`keys_${gameId}_${planId}`);
+  const keys = textarea.value;
+  
+  try {
+    await update(ref(db, `games/${gameId}/plans/${planId}`), {
+      keys: keys
+    });
+    
+    showToast('✅ Keys saved successfully');
+    loadKeysManagement();
+  } catch (error) {
+    console.error('Error saving keys:', error);
+    showToast('❌ Failed to save keys');
+  }
+};
+
+async function loadConfiguration() {
+  // Load UPI ID
+  const upiSnapshot = await get(ref(db, 'config/upiId'));
+  if (upiSnapshot.exists()) {
+    document.getElementById('configUpiId').value = upiSnapshot.val();
+  }
+  
+  // Load QR Code
+  const qrSnapshot = await get(ref(db, 'config/qrCode'));
+  if (qrSnapshot.exists()) {
+    document.getElementById('qrPreview').innerHTML = `<img src="${qrSnapshot.val()}" alt="Current QR Code"/>`;
+  }
+}
+
+window.saveConfig = async function(type) {
+  if (type === 'upiId') {
+    const upiId = document.getElementById('configUpiId').value.trim();
+    if (!upiId) {
+      showToast('❌ Please enter UPI ID');
+      return;
+    }
+    
+    try {
+      await set(ref(db, 'config/upiId'), upiId);
+      showToast('✅ UPI ID saved');
+    } catch (error) {
+      showToast('❌ Failed to save UPI ID');
+    }
+  }
+};
+
+window.uploadQRCode = async function(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  
+  if (file.size > 2 * 1024 * 1024) {
+    showToast('❌ File size must be less than 2MB');
+    return;
+  }
+  
+  try {
+    showToast('⏳ Uploading QR code...');
+    
+    const qrPath = `qr-codes/payment-qr.${file.name.split('.').pop()}`;
+    const qrStorageRef = storageRef(storage, qrPath);
+    await uploadBytes(qrStorageRef, file);
+    const qrUrl = await getDownloadURL(qrStorageRef);
+    
+    await set(ref(db, 'config/qrCode'), qrUrl);
+    
+    document.getElementById('qrPreview').innerHTML = `<img src="${qrUrl}" alt="QR Code"/>`;
+    document.getElementById('qrDropZone').classList.add('has-image');
+    
+    showToast('✅ QR code uploaded successfully');
+  } catch (error) {
+    console.error('Error uploading QR code:', error);
+    showToast('❌ Failed to upload QR code');
+  }
+};
+
+window.switchAdminTab = function(tab) {
+  document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  
+  document.querySelectorAll('.admin-section').forEach(s => s.style.display = 'none');
+  
+  if (tab === 'pending') {
+    document.getElementById('adminPending').style.display = 'block';
+  } else if (tab === 'approved') {
+    document.getElementById('adminApproved').style.display = 'block';
+  } else if (tab === 'rejected') {
+    document.getElementById('adminRejected').style.display = 'block';
+  } else if (tab === 'keys') {
+    document.getElementById('adminKeys').style.display = 'block';
+  } else if (tab === 'config') {
+    document.getElementById('adminConfig').style.display = 'block';
+  }
+};
+
+window.filterApproved = function() {
+  // Implement filtering logic
+};
+
+window.filterRejected = function() {
+  // Implement filtering logic
+};
+
+// Toast Notification
+window.showToast = function(message) {
+  const toast = document.getElementById('toast');
+  const toastMessage = document.getElementById('toastMessage');
+  toastMessage.textContent = message;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3000);
+};
+
+// Initialize on load
+window.addEventListener('DOMContentLoaded', () => {
+  loadGames();
+  loadTelegramConfig();
+  testTelegramConnection();
+});
+
+</script>
+
+</body>
+</html>
